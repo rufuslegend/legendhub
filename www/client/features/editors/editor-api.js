@@ -269,9 +269,9 @@ function editableItemStats(itemStatCategories) {
 }
 
 function itemMutation(itemStatCategories, edit) {
-    const requiredInsertStats = new Set([
-        "name", "alignRestriction", "isLight", "isHeroic"
-    ]);
+    // The API requires an argument for every NOT NULL Items column, and that set grows with
+    // the schema. itemVariables() always sends a concrete value for each editable stat, so
+    // declare them all non-null on insert instead of tracking the required columns by name.
     const fields = [
         {name: "authToken", type: "String", required: true},
         ...(edit ? [{name: "id", type: "Int", required: true}] : []),
@@ -282,7 +282,7 @@ function itemMutation(itemStatCategories, edit) {
         ...editableItemStats(itemStatCategories).map(stat => ({
             name: stat.var,
             type: itemGraphQLType(stat),
-            required: !edit && requiredInsertStats.has(stat.var)
+            required: !edit
         }))
     ];
     const operation = edit ? "UpdateItem" : "InsertItem";

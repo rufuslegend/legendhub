@@ -664,7 +664,7 @@ let insertItem = function(args) {
                                 [keys, values],
                                 function(error, results, fields) {
                                     if (error) {
-                                        reject(new graphql.GraphQLError(error.sqlMesssage));
+                                        reject(new graphql.GraphQLError(error.sqlMessage));
                                         return;
                                     }
 

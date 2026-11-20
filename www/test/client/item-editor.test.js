@@ -28,7 +28,9 @@ const itemStatCategories = [
         getItemStatInfo: [
             {editable: true, type: "int", var: "accuracy"},
             {editable: true, type: "bool", var: "uniqueWear"},
-            {editable: true, type: "select", var: "weaponType"}
+            {editable: true, type: "select", var: "weaponType"},
+            {editable: true, type: "bool", var: "soulbound"},
+            {editable: true, type: "int", var: "mitigationCap"}
         ]
     }
 ];
@@ -53,6 +55,8 @@ const productionItemMutationSchema = buildSchema(`
             accuracy: Int
             uniqueWear: Boolean
             weaponType: Int
+            soulbound: Boolean!
+            mitigationCap: Int!
         ): IdMutationResponse
         updateItem(
             authToken: String!
@@ -70,6 +74,8 @@ const productionItemMutationSchema = buildSchema(`
             accuracy: Int
             uniqueWear: Boolean
             weaponType: Int
+            soulbound: Boolean
+            mitigationCap: Int
         ): TokenRenewal
     }
     schema { query: Query mutation: Mutation }
@@ -198,6 +204,8 @@ async function captureRequest(call) {
 }
 
 // Catches nullable client variables rejected by the production insertItem argument contract.
+// The server requires every NOT NULL Items column (for example soulbound and mitigationCap),
+// so the add form must declare every stat it sends as non-null rather than a fixed list.
 test("item add validates against the production required Item mutation arguments", async function() {
     const {saveItem} = await import("../../client/features/editors/editor-api.js");
     const document = documentWithToken();
@@ -235,14 +243,15 @@ test("item add validates against the production required Item mutation arguments
         operation: "InsertItem",
         field: "insertItem",
         types: {
-            accuracy: "Int", alignRestriction: "Int!", authToken: "String!", isHeroic: "Boolean!",
-            isLight: "Boolean!", mobId: "Int", name: "String!", notes: "String", questId: "Int",
-            rent: "Int", slots: "[Int!]", uniqueWear: "Boolean",
-            weaponType: "Int", weight: "Float"
+            accuracy: "Int!", alignRestriction: "Int!", authToken: "String!", isHeroic: "Boolean!",
+            isLight: "Boolean!", mitigationCap: "Int!", mobId: "Int", name: "String!", notes: "String",
+            questId: "Int", rent: "Int!", slots: "[Int!]", soulbound: "Boolean!", uniqueWear: "Boolean!",
+            weaponType: "Int!", weight: "Float!"
         },
         variables: {
             accuracy: 0, alignRestriction: 0, authToken: "item-token", isHeroic: false, isLight: false,
-            mobId: 202, name: "Quoted \"blade\"", notes: "Line one\n${not interpolation}", questId: 302, rent: 19, slots: [14, 15],
+            mitigationCap: 0, mobId: 202, name: "Quoted \"blade\"", notes: "Line one\n${not interpolation}",
+            questId: 302, rent: 19, slots: [14, 15], soulbound: false,
             uniqueWear: true, weaponType: 1, weight: 2.5
         }
     });
@@ -292,12 +301,14 @@ test("item edit preserves stat payloads and redirects to the existing item", asy
         field: "updateItem",
         types: {
             accuracy: "Int", alignRestriction: "Int", authToken: "String!", id: "Int!", isHeroic: "Boolean",
-            isLight: "Boolean", mobId: "Int", name: "String", notes: "String", questId: "Int", rent: "Int", slots: "[Int!]", uniqueWear: "Boolean",
+            isLight: "Boolean", mitigationCap: "Int", mobId: "Int", name: "String", notes: "String", questId: "Int", rent: "Int",
+            slots: "[Int!]", soulbound: "Boolean", uniqueWear: "Boolean",
             weaponType: "Int", weight: "Float"
         },
         variables: {
             accuracy: 0, alignRestriction: 0, authToken: "item-token", id: 101, isHeroic: false, isLight: false,
-            mobId: 201, name: "Ember blade", notes: "Warm steel", questId: 301, rent: 20, slots: [14, 15], uniqueWear: false,
+            mitigationCap: 0, mobId: 201, name: "Ember blade", notes: "Warm steel", questId: 301, rent: 20, slots: [14, 15],
+            soulbound: false, uniqueWear: false,
             weaponType: 1, weight: 2.5
         }
     });
