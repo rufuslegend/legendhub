@@ -172,6 +172,8 @@ You must sign in to add, edit, or restore ordinary Items, Mobs, Quests, and Wiki
 
 Item fields are grouped by the categories currently shown. Weapon-only fields appear when Wield or Hold is among the selected slots. The item relationship controls let you search for a Mob or Quest and link it to the item; check that a related record does not already exist before adding another.
 
+An item's **Save** button stays unavailable until a Name, at least one Slot, and every visible number field (including **Ac**, which starts blank) are filled in. Anything still missing is outlined in red and named in a line beside **Save**.
+
 Quest Whoises and Wiki Tags use semicolons between multiple values. Notes and Content fields support Markdown and emoji and display a live **Preview** before you save.
 
 ### Review and restore history

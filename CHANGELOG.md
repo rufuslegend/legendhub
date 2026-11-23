@@ -20,6 +20,7 @@ with version 2.6.0.
 
 ### Changed
 
+- The Add Item and Edit Item pages now outline in red whatever is still stopping **Save** (a missing Name, Slot, Ac, or other number) and list those fields beside the button.
 - Exported Builder lists now carry each character's column layout. Importing a character you do not already have shows the columns its sharer used, and those columns become your saved layout for that character. Importing into a character you already have keeps your own columns. Older export strings still import.
 - Importing Builder lists now opens the imported character and variant immediately. Batch imports open the first entry you chose to import.
 - **Add Variant** now immediately copies the selected Builder build as **Variant 1**, **Variant 2**, and so on. Rename copies whenever you like with **Edit Variant**.

@@ -582,6 +582,45 @@ test("React migration: item editor preserves fields, independent required valida
 
 // Catches the item editor collapsing capabilities back to one select, losing
 // keyboard toggling, or allowing Other to coexist with wearable slots.
+// Catches a disabled Save button that leaves contributors guessing which entries are missing.
+test("item editor highlights the entries that are blocking Save and clears them as they are completed", async function({page}) {
+    await openEditor(page, "/items/add.html", "Add Item");
+    const save = page.getByRole("button", {name: "Save", exact: true});
+    const missing = page.locator("#item-missing-fields");
+    const name = page.getByLabel("Name", {exact: true});
+    const slots = page.getByRole("group", {name: "Slots", exact: true});
+
+    const other = slots.getByRole("checkbox", {name: "Other", exact: true});
+
+    // The add form starts with the default slot selected, so only Name blocks Save.
+    await expect(save).toBeDisabled();
+    await expect(missing).toHaveText("To save, complete the highlighted field: Name.");
+    await expect(slots).not.toHaveClass(/item-editor-missing/);
+    await other.check();
+    await other.uncheck();
+    await expect(missing).toHaveText("To save, complete the highlighted fields: Slots, Name.");
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(name).toHaveClass(/is-invalid/);
+    await expect(slots).toHaveClass(/item-editor-missing/);
+    await expect(slots.getByText("Choose at least one slot.")).toBeVisible();
+    if (process.env.ITEM_EDITOR_SCREENSHOT)
+        await page.screenshot({path: process.env.ITEM_EDITOR_SCREENSHOT, fullPage: true});
+
+    await name.fill("Bastion");
+    await expect(name).not.toHaveClass(/is-invalid/);
+    await expect(missing).toHaveText("To save, complete the highlighted field: Slots.");
+
+    await other.check();
+    await expect(slots).not.toHaveClass(/item-editor-missing/);
+    await expect(missing).toHaveCount(0);
+    await expect(save).toBeEnabled();
+
+    await page.getByLabel("Rent", {exact: true}).fill("");
+    await expect(page.getByLabel("Rent", {exact: true})).toHaveClass(/is-invalid/);
+    await expect(missing).toHaveText("To save, complete the highlighted field: Rent.");
+    await expect(save).toBeDisabled();
+});
+
 test("React migration: multi-slot editor exposes exclusive keyboard-operable choices", async function({page}) {
     await openEditor(page, "/items/edit.html?id=101", "Edit Item");
     const slots = page.getByRole("group", {name: "Slots", exact: true});

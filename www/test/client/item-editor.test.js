@@ -350,6 +350,45 @@ test("item editor disables Save until at least one slot is selected", async func
 
 // Catches a multi-slot change handler that permits Other alongside wearable
 // capabilities or leaves Other selected after choosing a wearable slot.
+// Catches a disabled Save button that gives contributors no clue which entries are missing.
+test("item editor highlights each missing required field and names it beside Save", async function() {
+    const categories = [{
+        name: "Basic",
+        getItemStatInfo: [
+            {editable: true, type: "string", var: "name", short: "Name", display: "Name"},
+            {editable: true, type: "int", var: "ac", short: "Ac", display: "Ac"},
+            {editable: true, type: "int", var: "rent", short: "Rent", display: "Rent", defaultValue: "0"},
+            {editable: true, type: "bool", var: "isLight", short: "Light", display: "Is Light"}
+        ]
+    }];
+    const render = function(item) {
+        return withItemEditor(function({default: ItemEditor}) {
+            return renderToStaticMarkup(React.createElement(ItemEditor, {
+                constants: editorConstants, item, itemStatCategories: categories
+            }));
+        });
+    };
+    const field = (markup, id) => markup.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0];
+
+    const empty = await render({});
+    assert.match(field(empty, "item-name"), /is-invalid/);
+    assert.match(field(empty, "item-name"), /aria-invalid="true"/);
+    assert.match(field(empty, "item-ac"), /is-invalid/);
+    assert.doesNotMatch(field(empty, "item-rent"), /is-invalid/);
+    assert.match(empty, /<fieldset[^>]*item-editor-missing[^>]*>/);
+    assert.match(empty, /id="item-missing-fields"[^>]*>To save, complete the highlighted fields: Slots, Name, Ac\.</);
+    assert.match(empty, /<button[^>]*disabled=""[^>]*aria-describedby="item-missing-fields"|<button[^>]*aria-describedby="item-missing-fields"[^>]*disabled=""/);
+
+    const partial = await render({name: "Bastion", slots: [21]});
+    assert.doesNotMatch(field(partial, "item-name"), /is-invalid/);
+    assert.doesNotMatch(partial, /<fieldset[^>]*item-editor-missing/);
+    assert.match(partial, /To save, complete the highlighted field: Ac\.</);
+
+    const complete = await render({name: "Bastion", slots: [21], ac: 0});
+    assert.doesNotMatch(complete, /is-invalid|item-editor-missing|item-missing-fields/);
+    assert.doesNotMatch(complete.match(/<button[^>]*type="submit"[^>]*>/)[0], /disabled/);
+});
+
 test("item editor makes Other exclusive when slot selections change", async function() {
     await withItemEditor(function({toggleSlot}) {
         assert.deepEqual(toggleSlot([14, 15], 21), [21]);

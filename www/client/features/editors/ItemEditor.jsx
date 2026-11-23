@@ -66,32 +66,36 @@ function requiredStat(stat, category, item) {
     return stat.type === "select" && category.name === "Weapon" && hasSlot(item, 14);
 }
 
-function itemValid(item, itemStatCategories) {
+// Lists, in page order, every entry still preventing Save: {field, label}.
+export function missingItemFields(item, itemStatCategories) {
+    const missing = [];
     if (item.slots.length === 0)
-        return false;
+        missing.push({field: "slots", label: "Slots"});
     for (const category of itemStatCategories) {
         if (category.name === "Weapon" && !weaponVisible(item))
             continue;
         for (const stat of category.getItemStatInfo || []) {
-            if (!stat.editable || !requiredStat(stat, category, item))
+            if (!stat.editable || stat.var === "slot" || !requiredStat(stat, category, item))
                 continue;
             const value = item[stat.var];
-            if (value == null || value === "")
-                return false;
-            if (stat.type === "decimal" && !/^[0-9]+(\.[0-9]{1,2})?$/.test(String(value)))
-                return false;
+            const blank = value == null || value === "";
+            const badDecimal = stat.type === "decimal" && !/^[0-9]+(\.[0-9]{1,2})?$/.test(String(value));
+            if (blank || badDecimal)
+                missing.push({field: stat.var, label: stat.display || stat.short || stat.var});
         }
     }
-    return true;
+    return missing;
 }
 
-function ItemStatField({category, constants, item, onChange, stat}) {
+function ItemStatField({category, constants, invalid, item, onChange, stat}) {
     if (!stat.editable || stat.var === "slot")
         return null;
     const visible = statVisible(stat, item);
     const id = `item-${stat.var}`;
     const required = requiredStat(stat, category, item);
     const value = item[stat.var];
+    const controlClass = `form-control${invalid ? " is-invalid" : ""}`;
+    const invalidProps = invalid ? {"aria-invalid": "true", "aria-describedby": "item-missing-fields"} : {};
 
     return (
         <div className={`form-group col-6 col-md-4 col-lg-${stat.type === "bool" ? "2" : "3"}`} hidden={!visible}>
@@ -102,7 +106,8 @@ function ItemStatField({category, constants, item, onChange, stat}) {
                 {stat.type === "int" && (
                     <input
                         autoFocus={stat.var === "name"}
-                        className="form-control"
+                        className={controlClass}
+                        {...invalidProps}
                         id={id}
                         name={stat.var}
                         required={required}
@@ -113,7 +118,8 @@ function ItemStatField({category, constants, item, onChange, stat}) {
                 )}
                 {stat.type === "decimal" && (
                     <input
-                        className="form-control"
+                        className={controlClass}
+                        {...invalidProps}
                         id={id}
                         name={stat.var}
                         required={required}
@@ -126,7 +132,8 @@ function ItemStatField({category, constants, item, onChange, stat}) {
                 {stat.type === "string" && (
                     <input
                         autoFocus={stat.var === "name"}
-                        className="form-control"
+                        className={controlClass}
+                        {...invalidProps}
                         id={id}
                         name={stat.var}
                         required={required}
@@ -150,7 +157,8 @@ function ItemStatField({category, constants, item, onChange, stat}) {
                 )}
                 {stat.type === "select" && (
                     <select
-                        className="form-control"
+                        className={controlClass}
+                        {...invalidProps}
                         id={id}
                         name={stat.var}
                         required={required}
@@ -174,7 +182,9 @@ export default function ItemEditor({constants = {selectOptions: {}}, item = {}, 
     const statusRef = useRef(null);
     const errorRef = useRef(null);
     const saving = state.status === "saving";
-    const valid = itemValid(state.draft, itemStatCategories);
+    const missing = missingItemFields(state.draft, itemStatCategories);
+    const missingFields = new Set(missing.map(entry => entry.field));
+    const valid = missing.length === 0;
     const canSubmit = valid && (state.mode === "add" || isEditorDirty(state)) && !saving;
 
     useEffect(function() {
@@ -213,8 +223,14 @@ export default function ItemEditor({constants = {selectOptions: {}}, item = {}, 
                             <div className="form-row"><h2 className="h4">{category.name}</h2></div>
                             <div className="form-row">
                                 {category.name === "Basic" && (
-                                    <fieldset className="form-group col-12">
-                                        <legend className="h6">Slots</legend>
+                                    <fieldset
+                                        className={`form-group col-12${missingFields.has("slots") ? " item-editor-missing border border-danger rounded pt-2" : ""}`}
+                                        aria-describedby={missingFields.has("slots") ? "item-missing-fields" : undefined}
+                                    >
+                                        <legend className={`h6${missingFields.has("slots") ? " text-danger" : ""}`}>Slots</legend>
+                                        {missingFields.has("slots") && (
+                                            <p className="small text-danger mb-2">Choose at least one slot.</p>
+                                        )}
                                         <div className="row">
                                             {(constants.selectOptions.slot || []).map((label, slot) => (
                                                 <label className="col-6 col-md-3" key={slot}>
@@ -235,6 +251,7 @@ export default function ItemEditor({constants = {selectOptions: {}}, item = {}, 
                                         key={stat.var}
                                         category={category}
                                         constants={constants}
+                                        invalid={missingFields.has(stat.var)}
                                         item={state.draft}
                                         stat={stat}
                                         onChange={change}
@@ -301,11 +318,17 @@ export default function ItemEditor({constants = {selectOptions: {}}, item = {}, 
                         Item could not be saved. Try again.
                     </p>
                 )}
+                {!valid && (
+                    <p id="item-missing-fields" className="text-danger text-md-right">
+                        To save, complete the highlighted field{missing.length === 1 ? "" : "s"}: {missing.map(entry => entry.label).join(", ")}.
+                    </p>
+                )}
                 <div className="row">
                     <button
                         className="btn btn-primary btn-block col-12 offset-md-8 col-md-4 offset-lg-10 col-lg-2"
                         type="submit"
                         disabled={!canSubmit}
+                        aria-describedby={valid ? undefined : "item-missing-fields"}
                         aria-label={saving ? "Saving item" : "Save"}
                     >
                         {saving ? "Saving…" : "Save"}
