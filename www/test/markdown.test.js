@@ -113,6 +113,50 @@ test("renders approved legacy inline HTML without attributes", function() {
     assert.doesNotMatch(html, /class=|onclick=|data-gap=/i);
 });
 
+// Catches legacy quest, mob, and item text showing its hand-written links as literal
+// "<a href=...>" markup instead of working links.
+test("renders legacy anchors that carry only a safe href", function() {
+    assert.equal(
+        renderMarkdown("kill it (<a href=\"/quests/details.html?id=41\">Sidhe friendship</a> needed)"),
+        "<p>kill it (<a href=\"/quests/details.html?id=41\">Sidhe friendship</a> needed)</p>\n");
+    assert.equal(
+        renderMarkdown("See <a href='../mobs/details.html?id=240'>the mob</a>, " +
+            "<A HREF=http://www.legenddb.com>LegendDB</A>, and " +
+            "<a href=\"https://www.legendhub.org/items/details.html?id=7&amp;x=1\"><b>this</b></a>."),
+        "<p>See <a href=\"../mobs/details.html?id=240\">the mob</a>, " +
+        "<a href=\"http://www.legenddb.com\">LegendDB</a>, and " +
+        "<a href=\"https://www.legendhub.org/items/details.html?id=7&amp;x=1\"><b>this</b></a>.</p>\n");
+});
+
+// Catches the legacy anchor allowance admitting executable URLs, extra attributes,
+// or unbalanced tags that would turn the rest of a page into a link.
+test("keeps unsafe, decorated, and unbalanced legacy anchors as literal text", function() {
+    for (const source of [
+        "<a href=\"javascript:alert(1)\">x</a>",
+        "<a href=\"JaVaScRiPt:alert(1)\">x</a>",
+        "<a href=\"data:text/html,x\">x</a>",
+        "<a href=\"//evil.example/x\">x</a>",
+        "<a href=\"vbscript:x\">x</a>",
+        "<a href=\"/ok\" onclick=\"alert(1)\">x</a>",
+        "<a href=\"/ok\" target=\"_blank\">x</a>",
+        "<a name=\"top\">x</a>",
+        "<a>x</a>",
+        "<a href=\"/never-closed\">x",
+        "stray</a> close",
+        "<a href=\"/outer\">a <a href=\"/inner\">b</a>"
+    ]) {
+        const html = renderMarkdown(source);
+        assert.doesNotMatch(html, /<a\b[^>]*(javascript|data:|vbscript|\/\/evil|onclick|target|name=)/i, source);
+        const opens = (html.match(/<a\b/gi) || []).length;
+        const closes = (html.match(/<\/a>/gi) || []).length;
+        assert.equal(opens, closes, `balanced anchors for ${source}: ${html}`);
+    }
+    assert.equal(renderMarkdown("<a href=\"/never-closed\">x"),
+        "<p>&lt;a href=&quot;/never-closed&quot;&gt;x</p>\n");
+    assert.equal(renderMarkdown("<a href=\"/outer\">a <a href=\"/inner\">b</a>"),
+        "<p>&lt;a href=&quot;/outer&quot;&gt;a <a href=\"/inner\">b</a></p>\n");
+});
+
 // Catches a renderer mutation that permits unsafe Markdown link protocols.
 test("does not render unsafe Markdown links", function() {
     const html = renderMarkdown("[dangerous link](javascript:alert(1))");

@@ -11,6 +11,7 @@ with version 2.6.0.
 
 ### Fixed
 
+- Links written the old way in quest, mob, and item text now appear as working links instead of showing their raw `<a href=...>` code.
 - Adding a new item works again. The Add Item form was rejected with an error no matter what was entered.
 - Adding a matching Mitigation Cap bonus to a skill such as Bastion now raises the displayed cap without counting its existing mitigation bonus twice.
 - Builder mitigation now uses the better of Strength and Constitution for Battle Training and adds affect bonuses after the equipment-and-training cap. The Mitigation total also shows its cap.

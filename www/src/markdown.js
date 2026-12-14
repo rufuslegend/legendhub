@@ -13,8 +13,52 @@ renderer.block.ruler.disable("html_block");
 
 const legacyInlineTag = /^<\s*(\/?)\s*(b|strong|i|em|u|br)\b(?:\s[^<>]*?)?\s*\/?>$/i;
 
+// Legacy quest, mob, and item text links with hand-written anchors. Only an anchor whose
+// sole attribute is a site-relative, http(s), or mailto href is rendered; anything else
+// stays literal text. Mirrors the URI allowance of the editor's Markdown preview.
+const legacyAnchorOpen = /^<\s*a\s+href\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s"'<>]+))\s*>$/i;
+const legacyAnchorClose = /^<\s*\/\s*a\s*>$/i;
+const legacyAnchorHref = /^(?:(?:https?|mailto):|\/(?!\/)|#|\.{1,2}\/)[^\s"'<>\\]*$/i;
+
+function legacyAnchorTarget(raw) {
+    const match = raw.match(legacyAnchorOpen);
+    if (!match)
+        return null;
+    const href = (match[1] ?? match[2] ?? match[3]).trim().replace(/&amp;/gi, "&");
+    return legacyAnchorHref.test(href) ? href : null;
+}
+
+// Pair each safe opening anchor with its closing tag inside the same run of inline text.
+// Unpaired or nested tags are left unmarked, so they render as literal text instead of
+// turning the rest of the page into a link.
+renderer.core.ruler.push("legendhub_legacy_anchors", function(state) {
+    for (const blockToken of state.tokens) {
+        if (blockToken.type !== "inline" || !blockToken.children)
+            continue;
+        let open = null;
+        for (const token of blockToken.children) {
+            if (token.type !== "html_inline")
+                continue;
+            const href = legacyAnchorTarget(token.content);
+            if (href !== null) {
+                open = {token, href};
+            }
+            else if (legacyAnchorClose.test(token.content) && open) {
+                open.token.meta = {legacyAnchorHref: open.href};
+                token.meta = {legacyAnchorClose: true};
+                open = null;
+            }
+        }
+    }
+});
+
 function renderLegacyInlineHtml(tokens, index) {
     const raw = tokens[index].content;
+    const meta = tokens[index].meta;
+    if (meta && meta.legacyAnchorHref)
+        return `<a href="${renderer.utils.escapeHtml(meta.legacyAnchorHref)}">`;
+    if (meta && meta.legacyAnchorClose)
+        return "</a>";
     const match = raw.match(legacyInlineTag);
     if (!match)
         return renderer.utils.escapeHtml(raw);
