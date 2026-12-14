@@ -204,8 +204,8 @@ AC: <%-vm.item.ac%>" />
         <div class="row">
             <div class="col-12 col-md-10 col-lg-8">
                 <div class="card">
-                    <div class="card-header">
-                        <div class="row">
+                    <div class="card-body">
+                        <div class="row mb-3 item-summary">
                             <div class="col-12 col-sm-6">
                                 <div class="row">
                                     <dt class="col-8">Slot</dt>
@@ -234,8 +234,6 @@ AC: <%-vm.item.ac%>" />
                             </div>
                             <% } %>
                         </div>
-                    </div>
-                    <div class="card-body">
                         <% if ([vm.item.strength, vm.item.constitution, vm.item.mind,
                             vm.item.perception, vm.item.dexterity, vm.item.spirit].some(showItemStat)) { %>
                         <dl class="row">

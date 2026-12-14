@@ -20,6 +20,7 @@ with version 2.6.0.
 
 ### Changed
 
+- Item detail pages now show Slot, Unique, Rent, and Sells For in the main body with the other stats instead of in a separate shaded header band.
 - The Add Item and Edit Item pages now outline in red whatever is still stopping **Save** (a missing Name, Slot, Ac, or other number) and list those fields beside the button.
 - Exported Builder lists now carry each character's column layout. Importing a character you do not already have shows the columns its sharer used, and those columns become your saved layout for that character. Importing into a character you already have keeps your own columns. Older export strings still import.
 - Importing Builder lists now opens the imported character and variant immediately. Batch imports open the first entry you chose to import.
